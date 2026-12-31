@@ -1,0 +1,5 @@
+name: profile-metrics
+description: Render GitHub profile metrics as SVG. Configure it with the METRICS_* variables in the step's env.
+runs:
+  using: node24
+  main: dist/index.js

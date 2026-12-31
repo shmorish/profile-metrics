@@ -90,6 +90,20 @@ METRICS_TERMINAL="languages | profile" npm start                        # 左右
 `METRICS_LANGUAGES=bytes`、`METRICS_LANGUAGES_EXCLUDE` は空。自動実行ではワークフローの
 `Generate` ステップの `env:` で設定します。
 
+## Action として使う
+
+`dist/` をコミットしてあるので、ワークフローから依存のインストールなしで実行できます。
+`metrics.svg` と `terminal.svg` がワークスペースに出力されます:
+
+```yaml
+- uses: shmorish/profile-metrics@v1.0.0
+  env:
+    GITHUB_TOKEN: ${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}
+    METRICS_USER: <あなたのログイン名>
+```
+
+`src/` を変更したら `npm run build` を実行し、`dist/` もコミットしてください。
+
 ## ローカル実行
 
 ```bash
