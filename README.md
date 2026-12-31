@@ -2,135 +2,89 @@
 
 **English** | [日本語](README.ja.md)
 
-A minimal, `metrics`-style GitHub profile SVG generator built plugin-by-plugin.
+A GitHub Action that renders your GitHub profile stats as SVG.
 
-Each plugin fetches its own data and returns one section; the runner isolates
-failures so a single broken plugin never breaks the whole card. The output is a
-single self-contained SVG (fonts via system stack, images inlined as base64) so
-it renders correctly inside a GitHub `<img>` tag.
+<img src="https://raw.githubusercontent.com/shmorish/shmorish/main/assets/terminal.svg" width="100%" alt="Example of terminal.svg" />
 
-## Structure
+## Usage
 
-```
-src/
-  index.ts          orchestration (fetch → render → write, error isolation)
-  types.ts          Plugin / Section / context contracts
-  github.ts         GraphQL + REST clients (global fetch)
-  svg.ts            escaping + base64 image inlining
-  render/
-    card.ts         stacks sections into one SVG card
-    terminal.ts     ray.so-style terminal window (feature-agnostic)
-  features/         one folder per feature, co-locating its pieces:
-    header/         fetch.ts · icons.ts · card.ts · terminal.ts
-    activity/       fetch.ts · icons.ts · card.ts · terminal.ts
-    repositories/   fetch.ts · icons.ts · card.ts · terminal.ts
-    languages/      fetch.ts · card.ts · terminal.ts
-```
-
-Each feature folder exposes (via its `index.ts`): a card `Plugin` (`card.ts`), a
-data fetcher (`fetch.ts`), and optionally a terminal block (`terminal.ts`).
-
-Two images are produced: `metrics.svg` (the card) and `terminal.svg` (a
-ray.so-style terminal window rendering languages + activity). Both are published
-to the output branch:
-
-```md
-<img src="https://raw.githubusercontent.com/Ishi-eenn/profile-metrics/metrics-output/terminal.svg" width="480" />
-```
-
-## Card layout
-
-The card is laid out by `METRICS_ORDER`: `,` orders sections (omit a name to
-**hide** it), and `|` splits the card into side-by-side columns:
-
-```bash
-METRICS_ORDER="header,activity,repositories,languages" npm start  # single column
-METRICS_ORDER="header,activity | repositories,languages" npm start  # two columns
-METRICS_ORDER=header,activity npm start                           # hide the rest
-```
-
-Activity rows are likewise controlled by `METRICS_ACTIVITY` (any subset/order of
-`commits,reviews,prs,issues,comments`):
-
-```bash
-METRICS_ACTIVITY=commits,prs,comments npm start     # only these three rows
-```
-
-
-The languages block is weighted by source bytes. `METRICS_LANGUAGES=commits`
-weights it by commits instead, attributing each commit to its repository's
-primary language — closer to where the work went, since a single large
-repository no longer dominates the share:
-
-```bash
-METRICS_LANGUAGES=commits npm start
-```
-
-`METRICS_LANGUAGES_EXCLUDE` leaves out languages by name (comma-separated,
-case-insensitive); the remaining shares are rescaled to 100%:
-
-```bash
-METRICS_LANGUAGES_EXCLUDE=CSS,HTML npm start
-```
-
-The terminal image is controlled by `METRICS_TERMINAL`: `,` orders blocks
-(`profile,activity,repositories,languages`), and `|` splits the window into
-side-by-side panes (tmux-style):
-
-```bash
-METRICS_TERMINAL=languages npm start                                    # languages only
-METRICS_TERMINAL="profile,activity | repositories,languages" npm start  # two panes
-METRICS_TERMINAL="languages | profile" npm start                        # right/left order
-```
-
-Defaults: `METRICS_ORDER=header,activity | repositories,languages`,
-`METRICS_ACTIVITY=commits,reviews,prs,issues,comments`,
-`METRICS_TERMINAL=profile,activity | repositories,languages`,
-`METRICS_LANGUAGES=bytes`, `METRICS_LANGUAGES_EXCLUDE` empty.
-
-## Use as an action
-
-`dist/` is committed, so a workflow can run the generator without installing anything.
-It writes `metrics.svg` and `terminal.svg` to the workspace:
+Add `.github/workflows/metrics.yml` to your profile repository (`<your-login>/<your-login>`):
 
 ```yaml
-- uses: shmorish/profile-metrics@v1.1.0
-  with:
-    token: ${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}
-    user: <your-login>
-    languages: commits
-    languages-exclude: CSS
+name: Metrics
+
+on:
+  schedule: [{ cron: "0 0 * * *" }]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: shmorish/profile-metrics@v1.1.0
+        with:
+          token: ${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}
+          user: <your-login>
+
+      - name: Commit terminal.svg
+        run: |
+          mkdir -p assets && cp terminal.svg assets/terminal.svg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/terminal.svg
+          git diff --cached --quiet || { git commit -m "chore: update terminal.svg"; git push; }
 ```
 
-Every `METRICS_*` variable above has a matching input (`METRICS_ORDER` → `order`,
-`METRICS_LANGUAGES_EXCLUDE` → `languages-exclude`); see [`action.yml`](action.yml).
+Then show the image in your README:
 
-Run `npm run build` and commit `dist/` after changing `src/`.
+```md
+<img src="assets/terminal.svg" width="100%" />
+```
 
-### Private contributions (optional)
+The action writes two files to the workspace: `terminal.svg` (terminal window) and
+`metrics.svg` (card). Commit whichever you want to use.
 
-By default the workflow uses the built-in `GITHUB_TOKEN`, which only sees
-**public** data — so the commit / review / issue counts reflect public activity
-only. To count private contributions too (and match a metrics-style total), add
-a Personal Access Token as a repository secret named `METRICS_TOKEN`; the
-workflow uses it automatically when present.
+## Inputs
 
-## Run locally
+| Input | Default | Description |
+|---|---|---|
+| `token` | **required** | GitHub token |
+| `user` | **required** | GitHub login to render |
+| `terminal` | `profile,activity \| repositories,languages` | Blocks in `terminal.svg` |
+| `order` | `header,activity \| repositories,languages` | Sections in `metrics.svg` |
+| `activity` | `commits,reviews,prs,issues,comments` | Activity rows |
+| `languages` | `bytes` | Language weighting: `bytes` or `commits` |
+| `languages-exclude` | | Languages to leave out, e.g. `CSS,HTML` (case-insensitive) |
+| `terminal-output` | `terminal.svg` | Path of the terminal image |
+| `output` | `metrics.svg` | Path of the card |
+
+- In `terminal` and `order`, `,` sets the order and `|` splits into side-by-side panes.
+  Leave out a name to hide it.
+- `languages: commits` counts your commits by each repository's primary language, so a
+  single large repository does not dominate the chart.
+
+## Private contributions
+
+The built-in `GITHUB_TOKEN` only sees public data. To count private contributions, create a
+[personal access token (classic)](https://github.com/settings/tokens/new?scopes=repo,read:user&description=profile-metrics)
+with `repo` and `read:user`, and save it as a repository secret named `METRICS_TOKEN`.
+
+Private repository names are not shown, but their numbers appear in the public image.
+
+## Development
 
 ```bash
 npm install
 GITHUB_TOKEN=$(gh auth token) METRICS_USER=<your-login> npm start
-# -> writes metrics.svg
 ```
 
-## Add a feature
-
-1. Create `src/features/<name>/` with `card.ts` (exporting a `Plugin`) and,
-   as needed, `fetch.ts` / `terminal.ts` / `icons.ts`, plus an `index.ts`
-   re-exporting them.
-2. Register the plugin in `registry` in `src/index.ts` (and, if it has a
-   terminal block, wire it into the `METRICS_TERMINAL` handling there).
+After changing `src/`, run `npm run build` and commit `dist/`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Forked from [Ishi-eenn/profile-metrics](https://github.com/Ishi-eenn/profile-metrics).

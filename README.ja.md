@@ -2,136 +2,90 @@
 
 [English](README.md) | **日本語**
 
-`metrics` ライクな GitHub プロフィール用 SVG ジェネレーターを、プラグイン単位で
-組み立てるミニマル実装です。
+GitHub プロフィールの統計を SVG 画像にする GitHub Action です。
 
-各プラグインは自身でデータを取得し、1 つのセクションを返します。ランナーが
-プラグインごとに失敗を隔離するため、1 つのプラグインが壊れてもカード全体が
-壊れることはありません。出力は単一の自己完結した SVG（フォントはシステム
-フォントスタック、画像は base64 でインライン埋め込み）なので、GitHub の
-`<img>` タグ内でも正しく表示されます。
+<img src="https://raw.githubusercontent.com/shmorish/shmorish/main/assets/terminal.svg" width="100%" alt="terminal.svg の例" />
 
-## 構成
+## 使い方
 
-```
-src/
-  index.ts          オーケストレーション（取得 → 描画 → 書き出し・エラー隔離）
-  types.ts          Plugin / Section / context の型（契約）
-  github.ts         GraphQL + REST クライアント（グローバル fetch）
-  svg.ts            エスケープ + 画像の base64 インライン化
-  render/
-    card.ts         各セクションを 1 枚の SVG カードに積み上げ
-    terminal.ts     ray.so 風ターミナルウィンドウ（feature 非依存）
-  features/         機能ごとに 1 フォルダで部品を co-locate:
-    header/         fetch.ts · icons.ts · card.ts · terminal.ts
-    activity/       fetch.ts · icons.ts · card.ts · terminal.ts
-    repositories/   fetch.ts · icons.ts · card.ts · terminal.ts
-    languages/      fetch.ts · card.ts · terminal.ts
-```
-
-各 feature フォルダは `index.ts` から、カードの `Plugin`（`card.ts`）、データ
-取得（`fetch.ts`）、必要ならターミナルブロック（`terminal.ts`）を公開します。
-
-出力画像は 2 枚です: `metrics.svg`（カード）と `terminal.svg`（languages +
-activity を ray.so 風のターミナルウィンドウで描画）。どちらも出力ブランチに
-publish されます:
-
-```md
-<img src="https://raw.githubusercontent.com/Ishi-eenn/profile-metrics/metrics-output/terminal.svg" width="480" />
-```
-
-## カードのレイアウト
-
-カードは `METRICS_ORDER` で決まります。`,` はセクションの順序（名前を**外せば
-非表示**）、`|` はカードを横並びのカラムに分割します:
-
-```bash
-METRICS_ORDER="header,activity,repositories,languages" npm start  # 単一カラム
-METRICS_ORDER="header,activity | repositories,languages" npm start  # 2 カラム
-METRICS_ORDER=header,activity npm start                           # 残りを非表示
-```
-
-Activity の各行も `METRICS_ACTIVITY`（`commits,reviews,prs,issues,comments` の
-任意の部分集合・順序）で制御できます:
-
-```bash
-METRICS_ACTIVITY=commits,prs,comments npm start     # この3行だけ表示
-```
-
-
-Languages はソースのバイト数で加重されます。`METRICS_LANGUAGES=commits` を指定すると
-コミット数での加重に切り替わり、各コミットをそのリポジトリの主言語に割り当てます。
-大きなリポジトリ 1 つに全体が支配されないぶん、実際に手を動かした割合に近くなります:
-
-```bash
-METRICS_LANGUAGES=commits npm start
-```
-
-`METRICS_LANGUAGES_EXCLUDE` に言語名をカンマ区切りで指定すると、その言語を除外します
-（大文字小文字は区別しません）。残りの言語の割合は合計 100% になるよう再計算されます:
-
-```bash
-METRICS_LANGUAGES_EXCLUDE=CSS,HTML npm start
-```
-
-ターミナル画像は `METRICS_TERMINAL` で制御します。`,` はブロックの順序
-（`profile,activity,repositories,languages`）、`|` はウィンドウを横並びの
-ペインに分割（tmux 風）します:
-
-```bash
-METRICS_TERMINAL=languages npm start                                    # languages のみ
-METRICS_TERMINAL="profile,activity | repositories,languages" npm start  # 2 ペイン
-METRICS_TERMINAL="languages | profile" npm start                        # 左右の順序
-```
-
-デフォルトは `METRICS_ORDER=header,activity | repositories,languages`、
-`METRICS_ACTIVITY=commits,reviews,prs,issues,comments`、
-`METRICS_TERMINAL=profile,activity | repositories,languages`、
-`METRICS_LANGUAGES=bytes`、`METRICS_LANGUAGES_EXCLUDE` は空です。
-
-## Action として使う
-
-`dist/` をコミットしてあるので、ワークフローから依存のインストールなしで実行できます。
-`metrics.svg` と `terminal.svg` がワークスペースに出力されます:
+プロフィールリポジトリ（`<ログイン名>/<ログイン名>`）に `.github/workflows/metrics.yml` を追加します:
 
 ```yaml
-- uses: shmorish/profile-metrics@v1.1.0
-  with:
-    token: ${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}
-    user: <あなたのログイン名>
-    languages: commits
-    languages-exclude: CSS
+name: Metrics
+
+on:
+  schedule: [{ cron: "0 0 * * *" }]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: shmorish/profile-metrics@v1.1.0
+        with:
+          token: ${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}
+          user: <ログイン名>
+
+      - name: Commit terminal.svg
+        run: |
+          mkdir -p assets && cp terminal.svg assets/terminal.svg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/terminal.svg
+          git diff --cached --quiet || { git commit -m "chore: update terminal.svg"; git push; }
 ```
 
-上記の `METRICS_*` には、それぞれ対応する入力があります（`METRICS_ORDER` → `order`、
-`METRICS_LANGUAGES_EXCLUDE` → `languages-exclude`）。一覧は [`action.yml`](action.yml) を参照してください。
+README に画像を表示します:
 
-`src/` を変更したら `npm run build` を実行し、`dist/` もコミットしてください。
+```md
+<img src="assets/terminal.svg" width="100%" />
+```
 
-### プライベート貢献（任意）
+ワークスペースには `terminal.svg`（ターミナル風）と `metrics.svg`（カード）の 2 つが
+出力されます。使うほうをコミットしてください。
 
-デフォルトではビルトインの `GITHUB_TOKEN` を使うため、**公開データのみ**が対象です
-（commit / review / issue のカウントは公開分だけ）。プライベート貢献も数えたい
-（metrics 相当の総数に合わせたい）場合は、`METRICS_TOKEN` という名前の
-リポジトリシークレットに Personal Access Token を登録してください。存在すれば
-ワークフローが自動的にそちらを使います。
+## 入力
 
-## ローカル実行
+| 入力 | デフォルト | 説明 |
+|---|---|---|
+| `token` | **必須** | GitHub トークン |
+| `user` | **必須** | 対象の GitHub ログイン名 |
+| `terminal` | `profile,activity \| repositories,languages` | `terminal.svg` に表示するブロック |
+| `order` | `header,activity \| repositories,languages` | `metrics.svg` に表示するセクション |
+| `activity` | `commits,reviews,prs,issues,comments` | Activity に表示する行 |
+| `languages` | `bytes` | 言語の集計方法。`bytes` または `commits` |
+| `languages-exclude` | | 除外する言語。例: `CSS,HTML`（大文字小文字の区別なし） |
+| `terminal-output` | `terminal.svg` | ターミナル画像の出力先 |
+| `output` | `metrics.svg` | カードの出力先 |
+
+- `terminal` と `order` では、`,` で順序を指定し、`|` で左右に分割します。書かなかった項目は
+  表示されません。
+- `languages: commits` は、自分のコミット数をリポジトリの主言語ごとに集計します。大きな
+  リポジトリ 1 つに比率が偏るのを防げます。
+
+## プライベートリポジトリも集計する
+
+標準の `GITHUB_TOKEN` で取得できるのは公開データだけです。プライベートの分も集計するには、
+`repo` と `read:user` を付けた
+[Personal Access Token (classic)](https://github.com/settings/tokens/new?scopes=repo,read:user&description=profile-metrics)
+を作成し、`METRICS_TOKEN` という名前でリポジトリの Secrets に登録してください。
+
+プライベートリポジトリの名前は表示されませんが、集計した数字は公開される画像に含まれます。
+
+## 開発
 
 ```bash
 npm install
-GITHUB_TOKEN=$(gh auth token) METRICS_USER=<あなたのログイン名> npm start
-# -> metrics.svg を書き出します
+GITHUB_TOKEN=$(gh auth token) METRICS_USER=<ログイン名> npm start
 ```
 
-## 機能を追加する
-
-1. `src/features/<name>/` を作成し、`card.ts`（`Plugin` を export）と、必要に
-   応じて `fetch.ts` / `terminal.ts` / `icons.ts`、そしてそれらを re-export する
-   `index.ts` を置きます。
-2. `src/index.ts` の `registry` に登録します（ターミナルブロックがある場合は
-   `METRICS_TERMINAL` の処理にも組み込みます）。
+`src/` を変更したら `npm run build` を実行し、`dist/` もコミットしてください。
 
 ## ライセンス
 
-[MIT](LICENSE)
+[MIT](LICENSE)。[Ishi-eenn/profile-metrics](https://github.com/Ishi-eenn/profile-metrics) の fork です。
