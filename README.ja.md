@@ -104,28 +104,6 @@ METRICS_TERMINAL="languages | profile" npm start                        # 左右
 
 `src/` を変更したら `npm run build` を実行し、`dist/` もコミットしてください。
 
-## ローカル実行
-
-```bash
-npm install
-GITHUB_TOKEN=$(gh auth token) METRICS_USER=<あなたのログイン名> npm start
-# -> metrics.svg を書き出します
-```
-
-## 自動化（GitHub Actions）
-
-`.github/workflows/metrics.yml` が毎日実行され、`metrics.svg` を再生成して
-専用の `metrics-output` ブランチへ publish します（`single-commit` なので
-このブランチに履歴が積もらず、`main` はコードだけのまま保たれます）。
-プロフィールの README からは次のように参照します:
-
-```md
-<img src="https://raw.githubusercontent.com/Ishi-eenn/profile-metrics/metrics-output/metrics.svg" width="100%" />
-```
-
-プルリクエストでは SVG の生成と artifact へのアップロードのみを行い、publish は
-しません。そのため `main` にブランチ保護をかけたまま運用できます。
-
 ### プライベート貢献（任意）
 
 デフォルトではビルトインの `GITHUB_TOKEN` を使うため、**公開データのみ**が対象です
@@ -133,6 +111,14 @@ GITHUB_TOKEN=$(gh auth token) METRICS_USER=<あなたのログイン名> npm sta
 （metrics 相当の総数に合わせたい）場合は、`METRICS_TOKEN` という名前の
 リポジトリシークレットに Personal Access Token を登録してください。存在すれば
 ワークフローが自動的にそちらを使います。
+
+## ローカル実行
+
+```bash
+npm install
+GITHUB_TOKEN=$(gh auth token) METRICS_USER=<あなたのログイン名> npm start
+# -> metrics.svg を書き出します
+```
 
 ## 機能を追加する
 

@@ -103,28 +103,6 @@ It writes `metrics.svg` and `terminal.svg` to the workspace:
 
 Run `npm run build` and commit `dist/` after changing `src/`.
 
-## Run locally
-
-```bash
-npm install
-GITHUB_TOKEN=$(gh auth token) METRICS_USER=<your-login> npm start
-# -> writes metrics.svg
-```
-
-## Automate (GitHub Actions)
-
-`.github/workflows/metrics.yml` runs daily, regenerates `metrics.svg`, and
-publishes it to the dedicated `metrics-output` branch (`single-commit`, so that
-branch never accumulates history and `main` stays code-only). Reference it from
-your profile README:
-
-```md
-<img src="https://raw.githubusercontent.com/Ishi-eenn/profile-metrics/metrics-output/metrics.svg" width="100%" />
-```
-
-On pull requests the workflow only generates the SVG and uploads it as an
-artifact — it does not publish, so `main` can be fully branch-protected.
-
 ### Private contributions (optional)
 
 By default the workflow uses the built-in `GITHUB_TOKEN`, which only sees
@@ -132,6 +110,14 @@ By default the workflow uses the built-in `GITHUB_TOKEN`, which only sees
 only. To count private contributions too (and match a metrics-style total), add
 a Personal Access Token as a repository secret named `METRICS_TOKEN`; the
 workflow uses it automatically when present.
+
+## Run locally
+
+```bash
+npm install
+GITHUB_TOKEN=$(gh auth token) METRICS_USER=<your-login> npm start
+# -> writes metrics.svg
+```
 
 ## Add a feature
 
