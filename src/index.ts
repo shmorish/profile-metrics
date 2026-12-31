@@ -6,7 +6,10 @@ import { headerPlugin, profileLines, fetchProfile } from "./features/header";
 import { languagesPlugin, languageLines, fetchLanguages } from "./features/languages";
 import { activityPlugin, activityLines, fetchActivity } from "./features/activity";
 import { repositoriesPlugin, repositoryLines, fetchRepositories } from "./features/repositories";
+import { applyInputs } from "./inputs";
 import type { Plugin, PluginContext, Section } from "./types";
+
+applyInputs(process.env);
 
 const user = process.env.METRICS_USER ?? "Ishi-eenn";
 const token = process.env.GITHUB_TOKEN ?? process.env.TOKEN ?? "";

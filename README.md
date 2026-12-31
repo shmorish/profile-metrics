@@ -86,8 +86,7 @@ METRICS_TERMINAL="languages | profile" npm start                        # right/
 Defaults: `METRICS_ORDER=header,activity | repositories,languages`,
 `METRICS_ACTIVITY=commits,reviews,prs,issues,comments`,
 `METRICS_TERMINAL=profile,activity | repositories,languages`,
-`METRICS_LANGUAGES=bytes`, `METRICS_LANGUAGES_EXCLUDE` empty. Set them in the
-workflow's `Generate` step `env:` for automated runs.
+`METRICS_LANGUAGES=bytes`, `METRICS_LANGUAGES_EXCLUDE` empty.
 
 ## Use as an action
 
@@ -95,11 +94,16 @@ workflow's `Generate` step `env:` for automated runs.
 It writes `metrics.svg` and `terminal.svg` to the workspace:
 
 ```yaml
-- uses: shmorish/profile-metrics@v1.0.0
-  env:
-    GITHUB_TOKEN: ${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}
-    METRICS_USER: <your-login>
+- uses: shmorish/profile-metrics@v1.1.0
+  with:
+    token: ${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}
+    user: <your-login>
+    languages: commits
+    languages-exclude: CSS
 ```
+
+Every `METRICS_*` variable above has a matching input (`METRICS_ORDER` → `order`,
+`METRICS_LANGUAGES_EXCLUDE` → `languages-exclude`); see [`action.yml`](action.yml).
 
 Run `npm run build` and commit `dist/` after changing `src/`.
 

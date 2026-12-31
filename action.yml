@@ -1,5 +1,26 @@
 name: profile-metrics
-description: Render GitHub profile metrics as SVG. Configure it with the METRICS_* variables in the step's env.
+description: Render GitHub profile metrics as SVG
+inputs:
+  token:
+    description: GitHub token. Use a personal access token to count private contributions.
+    required: true
+  user:
+    description: GitHub login to render.
+    required: true
+  order:
+    description: 'Card sections: "," orders, "|" splits columns. Default: header,activity | repositories,languages'
+  terminal:
+    description: 'Terminal blocks: "," orders, "|" splits panes. Default: profile,activity | repositories,languages'
+  activity:
+    description: 'Activity rows. Default: commits,reviews,prs,issues,comments'
+  languages:
+    description: 'Language weighting, bytes or commits. Default: bytes'
+  languages-exclude:
+    description: Comma-separated languages to leave out, case-insensitive.
+  output:
+    description: 'Card SVG path. Default: metrics.svg'
+  terminal-output:
+    description: 'Terminal SVG path. Default: terminal.svg'
 runs:
   using: node24
   main: dist/index.js

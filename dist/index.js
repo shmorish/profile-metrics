@@ -670,7 +670,27 @@ var repositoryLines = (s) => {
   return [prompt("cat repositories"), `  ${s.repositories} Repositories`, ...rows];
 };
 
+// src/inputs.ts
+var INPUTS = {
+  token: "GITHUB_TOKEN",
+  user: "METRICS_USER",
+  order: "METRICS_ORDER",
+  terminal: "METRICS_TERMINAL",
+  activity: "METRICS_ACTIVITY",
+  languages: "METRICS_LANGUAGES",
+  "languages-exclude": "METRICS_LANGUAGES_EXCLUDE",
+  output: "METRICS_OUTPUT",
+  "terminal-output": "METRICS_TERMINAL_OUTPUT"
+};
+function applyInputs(env) {
+  for (const [input, variable] of Object.entries(INPUTS)) {
+    const value = env[`INPUT_${input.toUpperCase()}`]?.trim();
+    if (value) env[variable] = value;
+  }
+}
+
 // src/index.ts
+applyInputs(process.env);
 var user = process.env.METRICS_USER ?? "Ishi-eenn";
 var token = process.env.GITHUB_TOKEN ?? process.env.TOKEN ?? "";
 var output = process.env.METRICS_OUTPUT ?? "metrics.svg";

@@ -87,8 +87,7 @@ METRICS_TERMINAL="languages | profile" npm start                        # 左右
 デフォルトは `METRICS_ORDER=header,activity | repositories,languages`、
 `METRICS_ACTIVITY=commits,reviews,prs,issues,comments`、
 `METRICS_TERMINAL=profile,activity | repositories,languages`、
-`METRICS_LANGUAGES=bytes`、`METRICS_LANGUAGES_EXCLUDE` は空。自動実行ではワークフローの
-`Generate` ステップの `env:` で設定します。
+`METRICS_LANGUAGES=bytes`、`METRICS_LANGUAGES_EXCLUDE` は空です。
 
 ## Action として使う
 
@@ -96,11 +95,16 @@ METRICS_TERMINAL="languages | profile" npm start                        # 左右
 `metrics.svg` と `terminal.svg` がワークスペースに出力されます:
 
 ```yaml
-- uses: shmorish/profile-metrics@v1.0.0
-  env:
-    GITHUB_TOKEN: ${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}
-    METRICS_USER: <あなたのログイン名>
+- uses: shmorish/profile-metrics@v1.1.0
+  with:
+    token: ${{ secrets.METRICS_TOKEN || secrets.GITHUB_TOKEN }}
+    user: <あなたのログイン名>
+    languages: commits
+    languages-exclude: CSS
 ```
+
+上記の `METRICS_*` には、それぞれ対応する入力があります（`METRICS_ORDER` → `order`、
+`METRICS_LANGUAGES_EXCLUDE` → `languages-exclude`）。一覧は [`action.yml`](action.yml) を参照してください。
 
 `src/` を変更したら `npm run build` を実行し、`dist/` もコミットしてください。
 
